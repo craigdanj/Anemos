@@ -49,6 +49,11 @@ impl Nephele {
                 sustain: p.sustain.value(),
                 release: p.release.value(),
             },
+            latch: p.latch.value(),
+            drone: p.drone.value(),
+            drone_root: p.drone_root.value().clamp(0, 127) as u8,
+            drone_chord: p.drone_chord.value(),
+            drone_level: p.drone_level.value(),
             volume: ichos::dsp::db_to_gain(p.volume.value()),
         }
     }

@@ -1,5 +1,6 @@
 //! Every automatable control of the synth.
 
+use crate::dsp::DroneChord;
 use crate::dsp::osc::Character;
 use ichos::prelude::*;
 
@@ -11,6 +12,29 @@ impl ParamEnum for Character {
     fn index(self) -> usize {
         self as usize
     }
+}
+
+impl ParamEnum for DroneChord {
+    const NAMES: &'static [&'static str] =
+        &["Root", "Fifth", "Octave", "Open", "Sus", "Minor", "Major"];
+    fn from_index(index: usize) -> Self {
+        DroneChord::ALL[index.min(DroneChord::ALL.len() - 1)]
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// Note names for the drone root.
+pub fn note_name(note: i32) -> String {
+    const NAMES: [&str; 12] = [
+        "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B",
+    ];
+    format!(
+        "{}{}",
+        NAMES[note.rem_euclid(12) as usize],
+        note.div_euclid(12) - 1
+    )
 }
 
 #[derive(Debug, Params)]
@@ -31,6 +55,12 @@ pub struct SynthParams {
     pub decay: FloatParam,
     pub sustain: FloatParam,
     pub release: FloatParam,
+
+    pub latch: BoolParam,
+    pub drone: BoolParam,
+    pub drone_root: IntParam,
+    pub drone_chord: EnumParam<DroneChord>,
+    pub drone_level: FloatParam,
 
     pub volume: FloatParam,
 }
@@ -91,6 +121,12 @@ impl Default for SynthParams {
             decay: seconds("decay", "Decay", 2.0, 0.01, 20.0, 2.0),
             sustain: percent("sustain", "Sustain", 0.8),
             release: seconds("release", "Release", 3.0, 0.01, 30.0, 3.0),
+
+            latch: BoolParam::new("latch", "Latch", false),
+            drone: BoolParam::new("drone", "Drone", false),
+            drone_root: IntParam::new("drone_root", "Drone Root", 36, 24..=60),
+            drone_chord: EnumParam::new("drone_chord", "Drone Chord", DroneChord::Open),
+            drone_level: percent("drone_level", "Drone Level", 0.7),
 
             volume: FloatParam::new(
                 "volume",
