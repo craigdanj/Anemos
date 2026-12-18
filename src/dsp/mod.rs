@@ -167,8 +167,9 @@ impl Engine {
         let pool = |polyphony: usize, seed: u32| {
             let config = VoiceConfig {
                 polyphony,
-                // released pads are always taken first; then the quietest
-                stealing: Stealing::Quietest,
+                // released voices are always taken first, then the oldest:
+                // with slow attacks the quietest is the note just played
+                stealing: Stealing::Oldest,
                 ..VoiceConfig::default()
             };
             Voices::new(config, sample_rate as f64, |i| {
@@ -577,5 +578,19 @@ mod tests {
         let drones: Vec<f32> = e.drones.active_mut().map(|(v, _)| v.pitch).collect();
         assert_eq!(keys, vec![62.0]);
         assert_eq!(drones, vec![36.0]);
+    }
+
+    #[test]
+    fn a_new_note_steals_the_oldest_held_voice_not_the_newest() {
+        let mut e = Engine::new(48_000.0);
+        e.apply(&Settings::default()); // a 1.5 s attack: newer notes are quieter
+        for i in 0..KEY_VOICES as u8 {
+            e.note_on(40 + i, 0.8);
+            run(&mut e, 480);
+        }
+        e.note_on(80, 0.8);
+        assert!(!e.is_key_down(40), "the oldest note makes way");
+        assert!(e.is_key_down(40 + KEY_VOICES as u8 - 1), "the newest note keeps playing");
+        assert!(e.is_key_down(80));
     }
 }
