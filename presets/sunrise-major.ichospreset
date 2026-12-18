@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Sunrise
+category = Drone
+author = Anemos
+comment = A bright major drone with soft rising filter motion.
+ichos-state 1
+character = 2
+colour = 0.5
+unison = 5
+detune = 0.3
+spread = 0.85
+sub = 0.1
+noise = 0.0
+cutoff = 4500
+resonance = 0.1
+env_amount = 0.3
+attack = 6.0
+decay = 4.0
+sustain = 0.9
+release = 6.0
+lfo_rate = 0.06
+lfo_depth = 0.35
+drift = 0.3
+latch = 0
+drone = 1
+drone_root = 36
+drone_chord = 6
+drone_level = 0.6
+chorus = 0.5
+reverb = 0.5
+reverb_decay = 9.0
+volume = -7

@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Glass Shimmer
+category = Pad
+author = Anemos
+comment = Bell-like additive partials smeared into a bright cloud.
+ichos-state 1
+character = 2
+colour = 0.7
+unison = 5
+detune = 0.3
+spread = 0.9
+sub = 0.0
+noise = 0.0
+cutoff = 6000
+resonance = 0.15
+env_amount = -0.2
+attack = 0.8
+decay = 4.0
+sustain = 0.6
+release = 6.0
+lfo_rate = 0.3
+lfo_depth = 0.3
+drift = 0.25
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.6
+reverb = 0.55
+reverb_decay = 10.0
+volume = -8

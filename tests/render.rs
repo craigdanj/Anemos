@@ -114,3 +114,24 @@ fn block_size_does_not_change_the_sound() {
         .fold(0.0f32, |m, (x, y)| m.max((x - y).abs()));
     assert!(diff < 1e-4, "{diff}");
 }
+
+#[test]
+fn every_factory_preset_loads_and_plays() {
+    let presets = anemos::factory_presets();
+    assert!(presets.len() >= 10);
+    for preset in presets {
+        let mut synth = Anemos::default();
+        let params = synth.params();
+        let values = preset.values(&*params).expect("all ids known");
+        for (param, v) in ichos::params::Params::list(&*params)
+            .into_iter()
+            .zip(values)
+        {
+            param.set_normalized(v);
+        }
+        // two seconds: long enough for the slowest attack in the set to sound
+        let out = ichos::render(&mut synth, SR, 256, 2 * SR as usize, &chord());
+        let p = peak(&out[0]).max(peak(&out[1]));
+        assert!(p > 0.02 && p < 1.0, "{}: peak {p}", preset.name);
+    }
+}

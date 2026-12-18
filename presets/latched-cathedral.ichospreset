@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Cathedral Latch
+category = Pad
+author = Anemos
+comment = Latching pad with a long cathedral tail; tap chords to hold them.
+ichos-state 1
+character = 1
+colour = 0.3
+unison = 5
+detune = 0.35
+spread = 0.8
+sub = 0.25
+noise = 0.0
+cutoff = 1800
+resonance = 0.1
+env_amount = 0.1
+attack = 2.5
+decay = 3.0
+sustain = 0.9
+release = 6.0
+lfo_rate = 0.1
+lfo_depth = 0.2
+drift = 0.3
+latch = 1
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.4
+reverb = 0.7
+reverb_decay = 15.0
+volume = -7

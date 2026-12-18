@@ -22,6 +22,28 @@ const CC_MOD_WHEEL: u8 = 1;
 const CC_ALL_SOUND_OFF: u8 = 120;
 const CC_ALL_NOTES_OFF: u8 = 123;
 
+/// Presets that ship with the synth, embedded at compile time.
+const FACTORY_PRESETS: [&str; 10] = [
+    include_str!("../presets/warm-strings.ichospreset"),
+    include_str!("../presets/hollow-organ-drone.ichospreset"),
+    include_str!("../presets/glass-shimmer.ichospreset"),
+    include_str!("../presets/vowel-choir.ichospreset"),
+    include_str!("../presets/breath-of-wind.ichospreset"),
+    include_str!("../presets/deep-abyss.ichospreset"),
+    include_str!("../presets/tanpura-fifth.ichospreset"),
+    include_str!("../presets/latched-cathedral.ichospreset"),
+    include_str!("../presets/sunrise-major.ichospreset"),
+    include_str!("../presets/nebula.ichospreset"),
+];
+
+/// The factory presets, parsed.
+pub fn factory_presets() -> Vec<ichos::Preset> {
+    FACTORY_PRESETS
+        .iter()
+        .map(|text| ichos::Preset::parse(text).expect("factory presets are valid"))
+        .collect()
+}
+
 #[derive(Debug)]
 pub struct Anemos {
     params: Arc<SynthParams>,
@@ -115,6 +137,10 @@ impl Plugin for Anemos {
         self.params.clone()
     }
 
+    fn factory_presets() -> Vec<ichos::Preset> {
+        factory_presets()
+    }
+
     fn prepare(&mut self, config: &ProcessConfig) -> bool {
         self.engine.set_sample_rate(config.sample_rate as f32);
         true
@@ -170,7 +196,7 @@ impl Plugin for Anemos {
     }
 
     fn editor(&mut self) -> Option<Box<dyn Editor>> {
-        let library = ichos::PresetLibrary::new(&Self::INFO, Vec::new());
+        let library = ichos::PresetLibrary::new(&Self::INFO, Self::factory_presets());
         Some(ui::editor(ui::Panel::new(
             self.params.clone(),
             self.status.clone(),

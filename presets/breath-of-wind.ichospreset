@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Breath of Wind
+category = Texture
+author = Anemos
+comment = Pitched breath noise, like wind across an open pipe.
+ichos-state 1
+character = 4
+colour = 0.6
+unison = 4
+detune = 0.5
+spread = 1.0
+sub = 0.0
+noise = 0.5
+cutoff = 4000
+resonance = 0.3
+env_amount = 0.0
+attack = 4.0
+decay = 3.0
+sustain = 1.0
+release = 8.0
+lfo_rate = 0.05
+lfo_depth = 0.5
+drift = 0.6
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.3
+reverb = 0.6
+reverb_decay = 12.0
+volume = -6

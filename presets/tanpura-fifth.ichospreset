@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Tanpura Fifth
+category = Drone
+author = Anemos
+comment = A steady root-and-fifth drone to play melodies over.
+ichos-state 1
+character = 0
+colour = 0.8
+unison = 3
+detune = 0.15
+spread = 0.5
+sub = 0.2
+noise = 0.0
+cutoff = 3000
+resonance = 0.15
+env_amount = 0.0
+attack = 2.0
+decay = 2.0
+sustain = 1.0
+release = 4.0
+lfo_rate = 0.2
+lfo_depth = 0.1
+drift = 0.2
+latch = 0
+drone = 1
+drone_root = 38
+drone_chord = 1
+drone_level = 0.7
+chorus = 0.2
+reverb = 0.3
+reverb_decay = 5.0
+volume = -6

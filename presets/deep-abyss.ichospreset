@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Deep Abyss
+category = Drone
+author = Anemos
+comment = A dark, folded sub drone on a low minor chord.
+ichos-state 1
+character = 5
+colour = 0.4
+unison = 5
+detune = 0.3
+spread = 0.7
+sub = 0.6
+noise = 0.05
+cutoff = 700
+resonance = 0.35
+env_amount = 0.1
+attack = 5.0
+decay = 3.0
+sustain = 1.0
+release = 8.0
+lfo_rate = 0.04
+lfo_depth = 0.35
+drift = 0.5
+latch = 0
+drone = 1
+drone_root = 28
+drone_chord = 5
+drone_level = 0.8
+chorus = 0.3
+reverb = 0.5
+reverb_decay = 12.0
+volume = -6

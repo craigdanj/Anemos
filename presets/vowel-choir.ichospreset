@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Vowel Choir
+category = Choir
+author = Anemos
+comment = Formant voices drifting slowly between vowels.
+ichos-state 1
+character = 3
+colour = 0.35
+unison = 6
+detune = 0.35
+spread = 0.75
+sub = 0.0
+noise = 0.08
+cutoff = 3500
+resonance = 0.1
+env_amount = 0.0
+attack = 1.8
+decay = 2.0
+sustain = 0.9
+release = 3.5
+lfo_rate = 0.07
+lfo_depth = 0.6
+drift = 0.35
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.4
+reverb = 0.45
+reverb_decay = 7.0
+volume = -6

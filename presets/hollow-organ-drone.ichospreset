@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Hollow Drone
+category = Drone
+author = Anemos
+comment = A reedy open-fifth drone that sustains on its own.
+ichos-state 1
+character = 1
+colour = 0.45
+unison = 3
+detune = 0.25
+spread = 0.6
+sub = 0.3
+noise = 0.05
+cutoff = 1400
+resonance = 0.2
+env_amount = 0.0
+attack = 3.0
+decay = 2.0
+sustain = 1.0
+release = 4.0
+lfo_rate = 0.08
+lfo_depth = 0.25
+drift = 0.4
+latch = 0
+drone = 1
+drone_root = 36
+drone_chord = 3
+drone_level = 0.75
+chorus = 0.35
+reverb = 0.45
+reverb_decay = 8.0
+volume = -6

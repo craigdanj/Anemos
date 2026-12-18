@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Warm Strings
+category = Pad
+author = Anemos
+comment = A lush, slowly swelling string-machine pad.
+ichos-state 1
+character = 0
+colour = 0.55
+unison = 7
+detune = 0.45
+spread = 0.8
+sub = 0.1
+noise = 0.0
+cutoff = 2200
+resonance = 0.1
+env_amount = 0.15
+attack = 1.2
+decay = 2.0
+sustain = 0.85
+release = 3.0
+lfo_rate = 0.12
+lfo_depth = 0.2
+drift = 0.3
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.5
+reverb = 0.35
+reverb_decay = 5.0
+volume = -6

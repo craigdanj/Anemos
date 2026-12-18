@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Nebula
+category = Texture
+author = Anemos
+comment = Wide, unstable, slowly morphing cloud for sound design.
+ichos-state 1
+character = 5
+colour = 0.75
+unison = 7
+detune = 0.7
+spread = 1.0
+sub = 0.0
+noise = 0.2
+cutoff = 2600
+resonance = 0.45
+env_amount = -0.3
+attack = 8.0
+decay = 6.0
+sustain = 0.8
+release = 12.0
+lfo_rate = 0.02
+lfo_depth = 0.7
+drift = 0.9
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 4
+drone_level = 0.7
+chorus = 0.7
+reverb = 0.65
+reverb_decay = 14.0
+volume = -8
