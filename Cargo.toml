@@ -1,0 +1,40 @@
+[package]
+name = "nephele"
+version = "0.1.0"
+edition = "2024"
+description = "Nephele: a drone and pad synthesizer, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
+license = "MIT"
+default-run = "nephele"
+
+# Stand-alone project (not part of the Ichos or crug workspaces).
+[workspace]
+
+[lib]
+name = "nephele"
+path = "src/lib.rs"
+# cdylib: the CLAP/VST3/LV2 plugin (`cargo ichos bundle`); rlib: the app and tests.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "nephele"
+path = "src/main.rs"
+
+[dependencies]
+ichos = { path = "../Ichos/crates/ichos", features = ["clap", "vst3", "lv2"] }
+crug = { path = "../crug" }
+
+[profile.dev]
+# DSP is unusably slow unoptimised; keep debug info but optimise.
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[package.metadata.ichos]
+name = "Nephele"
+id = "audio.nephele.synth"
+vendor = "Nephele"
+au-type = "aumu"
+au-subtype = "Neph"
+au-manufacturer = "Neph"
