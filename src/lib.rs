@@ -1,4 +1,4 @@
-//! Nephele: a drone and pad synthesizer.
+//! Anemos: a drone and pad synthesizer.
 //!
 //! The same code runs as a desktop app (`src/main.rs`) and as a CLAP, VST3,
 //! LV2 and AU plugin; Ichos provides the formats, audio and MIDI.
@@ -23,7 +23,7 @@ const CC_ALL_SOUND_OFF: u8 = 120;
 const CC_ALL_NOTES_OFF: u8 = 123;
 
 #[derive(Debug)]
-pub struct Nephele {
+pub struct Anemos {
     params: Arc<SynthParams>,
     engine: Engine,
     /// Notes from the on-screen keyboard. The GUI end is shared because hosts
@@ -34,7 +34,7 @@ pub struct Nephele {
     status: Arc<Status>,
 }
 
-impl Default for Nephele {
+impl Default for Anemos {
     fn default() -> Self {
         let (tx, rx) = event_queue(512);
         Self {
@@ -47,7 +47,7 @@ impl Default for Nephele {
     }
 }
 
-impl Nephele {
+impl Anemos {
     fn settings(&self) -> Settings {
         let p = &*self.params;
         Settings {
@@ -101,11 +101,11 @@ impl Nephele {
     }
 }
 
-impl Plugin for Nephele {
+impl Plugin for Anemos {
     const INFO: PluginInfo = PluginInfo {
-        name: "Nephele",
-        vendor: "Nephele",
-        id: "audio.nephele.synth",
+        name: "Anemos",
+        vendor: "Anemos",
+        id: "audio.anemos.synth",
         version: env!("CARGO_PKG_VERSION"),
         ..PluginInfo::instrument()
     };
@@ -140,7 +140,7 @@ impl Plugin for Nephele {
         let frames = buffer.frames();
         let mut channels = buffer.channels_mut();
         let (Some(left), Some(right)) = (channels.next(), channels.next()) else {
-            return ProcessStatus::Error("Nephele needs a stereo output");
+            return ProcessStatus::Error("Anemos needs a stereo output");
         };
         let (left, right) = (&mut left[..frames], &mut right[..frames]);
         // render up to each event, then apply it: sample-accurate notes
@@ -180,6 +180,6 @@ impl Plugin for Nephele {
     }
 }
 
-ichos::clap::export_clap!(Nephele);
-ichos::vst3::export_vst3!(Nephele);
-ichos::lv2::export_lv2!(Nephele);
+ichos::clap::export_clap!(Anemos);
+ichos::vst3::export_vst3!(Anemos);
+ichos::lv2::export_lv2!(Anemos);

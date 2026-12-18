@@ -213,7 +213,7 @@ impl Panel {
                     p.text(
                         r.left_center() + d,
                         Align2::LEFT_CENTER,
-                        "NEPHELE",
+                        "ANEMOS",
                         font.clone(),
                         Color32::from_rgba_unmultiplied(0, 229, 255, alpha),
                     );
@@ -222,7 +222,7 @@ impl Panel {
             p.text(
                 r.left_center(),
                 Align2::LEFT_CENTER,
-                "NEPHELE",
+                "ANEMOS",
                 font,
                 Color32::from_rgb(0xE6, 0xFB, 0xFF),
             );

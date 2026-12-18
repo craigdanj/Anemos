@@ -1,22 +1,22 @@
 [package]
-name = "nephele"
+name = "anemos"
 version = "0.1.0"
 edition = "2024"
-description = "Nephele: a drone and pad synthesizer, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
+description = "Anemos: a drone and pad synthesizer, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
 license = "MIT"
-default-run = "nephele"
+default-run = "anemos"
 
 # Stand-alone project (not part of the Ichos or crug workspaces).
 [workspace]
 
 [lib]
-name = "nephele"
+name = "anemos"
 path = "src/lib.rs"
 # cdylib: the CLAP/VST3/LV2 plugin (`cargo ichos bundle`); rlib: the app and tests.
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "nephele"
+name = "anemos"
 path = "src/main.rs"
 
 [dependencies]
@@ -32,9 +32,9 @@ lto = "thin"
 codegen-units = 1
 
 [package.metadata.ichos]
-name = "Nephele"
-id = "audio.nephele.synth"
-vendor = "Nephele"
+name = "Anemos"
+id = "audio.anemos.synth"
+vendor = "Anemos"
 au-type = "aumu"
-au-subtype = "Neph"
-au-manufacturer = "Neph"
+au-subtype = "Anem"
+au-manufacturer = "Anem"

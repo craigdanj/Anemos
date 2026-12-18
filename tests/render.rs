@@ -2,7 +2,7 @@
 
 use ichos::params::Param;
 use ichos::prelude::*;
-use nephele::Nephele;
+use anemos::Anemos;
 
 const SR: f64 = 48_000.0;
 
@@ -48,7 +48,7 @@ fn chord() -> Vec<Event> {
 #[test]
 fn every_character_plays_a_chord_below_clipping() {
     for index in 0..6 {
-        let mut synth = Nephele::default();
+        let mut synth = Anemos::default();
         let params = synth.params();
         params.character.set_normalized(index as f32 / 5.0);
         params.attack.set_plain(0.1);
@@ -67,7 +67,7 @@ fn every_character_plays_a_chord_below_clipping() {
 
 #[test]
 fn a_note_rings_out_through_the_reverb_then_stops() {
-    let mut synth = Nephele::default();
+    let mut synth = Anemos::default();
     let params = synth.params();
     params.attack.set_plain(0.05);
     params.release.set_plain(0.5);
@@ -92,7 +92,7 @@ fn a_note_rings_out_through_the_reverb_then_stops() {
 fn block_size_does_not_change_the_sound() {
     // events land on their exact frame and modulation runs in fixed blocks
     let render = |block| {
-        let mut synth = Nephele::default();
+        let mut synth = Anemos::default();
         let params = synth.params();
         params.chorus.set_normalized(0.0);
         params.reverb.set_normalized(0.0);

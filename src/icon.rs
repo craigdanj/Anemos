@@ -1,5 +1,5 @@
-//! The app icon (docs/logo/nephele-icon.svg), drawn in code so the window
-//! and Dock can show it without an image decoder: three luminous waves
+//! The app icon (docs/logo/anemos-icon.svg), drawn in code so the window
+//! and Dock can show it without an image decoder: three luminous gusts of wind
 //! drifting through a soft cloud of light, on the sci-fi skin's void navy.
 
 use std::f32::consts::TAU;
