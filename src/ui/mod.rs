@@ -7,7 +7,7 @@ use crate::status::Status;
 use controls::{int_knob, knob, knob_with, pill, segmented, send, switch};
 use crug::prelude::*;
 use ichos::gui::egui::{self, Align2, Color32, FontId, Key, Pos2, Ui, Vec2};
-use ichos::gui::{PresetBar, create_editor, undo_buttons};
+use ichos::gui::{EguiEditor, PresetBar, undo_buttons};
 use ichos::params::Param;
 use ichos::prelude::*;
 use ichos::{EventSender, PresetLibrary};
@@ -469,5 +469,12 @@ impl Panel {
 
 /// The editor: the panel in a window or a host's plugin view.
 pub fn editor(panel: Panel) -> Box<dyn Editor> {
-    create_editor(SIZE, panel, |ui, panel| panel.show(ui))
+    let icon = egui::IconData {
+        rgba: crate::icon::rgba(256),
+        width: 256,
+        height: 256,
+    };
+    EguiEditor::new(SIZE, panel, |ui, panel| panel.show(ui))
+        .with_icon(icon)
+        .boxed()
 }

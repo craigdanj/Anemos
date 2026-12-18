@@ -4,6 +4,7 @@
 //! LV2 and AU plugin; Ichos provides the formats, audio and MIDI.
 
 pub mod dsp;
+pub mod icon;
 pub mod params;
 pub mod status;
 pub mod ui;
