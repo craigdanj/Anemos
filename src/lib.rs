@@ -23,7 +23,7 @@ const CC_ALL_SOUND_OFF: u8 = 120;
 const CC_ALL_NOTES_OFF: u8 = 123;
 
 /// Presets that ship with the synth, embedded at compile time.
-const FACTORY_PRESETS: [&str; 10] = [
+const FACTORY_PRESETS: [&str; 20] = [
     include_str!("../presets/warm-strings.ichospreset"),
     include_str!("../presets/hollow-organ-drone.ichospreset"),
     include_str!("../presets/glass-shimmer.ichospreset"),
@@ -34,6 +34,16 @@ const FACTORY_PRESETS: [&str; 10] = [
     include_str!("../presets/latched-cathedral.ichospreset"),
     include_str!("../presets/sunrise-major.ichospreset"),
     include_str!("../presets/nebula.ichospreset"),
+    include_str!("../presets/analog-brass-pad.ichospreset"),
+    include_str!("../presets/soft-felt-keys.ichospreset"),
+    include_str!("../presets/frozen-lake.ichospreset"),
+    include_str!("../presets/monk-chant.ichospreset"),
+    include_str!("../presets/angel-voices.ichospreset"),
+    include_str!("../presets/desert-wind.ichospreset"),
+    include_str!("../presets/organ-of-fifths.ichospreset"),
+    include_str!("../presets/submarine.ichospreset"),
+    include_str!("../presets/glass-harmonica.ichospreset"),
+    include_str!("../presets/endless-latch.ichospreset"),
 ];
 
 /// The factory presets, parsed.

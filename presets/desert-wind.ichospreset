@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Desert Wind
+category = Texture
+author = Anemos
+comment = Dry, gusty wind with a pitched whistle on top.
+ichos-state 1
+character = 4
+colour = 0.85
+unison = 3
+detune = 0.6
+spread = 1.0
+sub = 0.0
+noise = 0.7
+cutoff = 7000
+resonance = 0.5
+env_amount = 0.2
+attack = 3.0
+decay = 4.0
+sustain = 0.8
+release = 6.0
+lfo_rate = 0.12
+lfo_depth = 0.75
+drift = 0.8
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.15
+reverb = 0.35
+reverb_decay = 4.0
+volume = -6

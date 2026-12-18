@@ -59,10 +59,18 @@ minor or major). It holds until you turn it off and follows the pad's sound.
 **Latch** holds each key you play until you press it again, so you can build
 a chord one note at a time and take your hands off.
 
-The ten factory presets in [`presets/`](presets) cover every character: Warm
-Strings, Hollow Drone, Glass Shimmer, Vowel Choir, Breath of Wind, Deep Abyss,
-Tanpura Fifth, Cathedral Latch, Sunrise and Nebula. They appear in the preset
-bar and in hosts' preset lists, and the editor saves your own beside them.
+The twenty factory presets in [`presets/`](presets) cover every character:
+
+| Category | Presets |
+|----------|---------|
+| Pad     | Warm Strings, Glass Shimmer, Cathedral Latch, Analog Brass, Frozen Lake, Endless Latch |
+| Drone   | Hollow Drone, Deep Abyss, Tanpura Fifth, Sunrise, Organ of Fifths, Submarine |
+| Choir   | Vowel Choir, Monk Chant, Angel Voices |
+| Keys    | Soft Keys, Glass Harmonica |
+| Texture | Breath of Wind, Nebula, Desert Wind |
+
+They appear in the preset bar and in hosts' preset lists, and the editor saves
+your own beside them.
 
 ## Layout
 

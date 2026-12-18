@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Frozen Lake
+category = Pad
+author = Anemos
+comment = Cold glass partials under a very long dark reverb.
+ichos-state 1
+character = 2
+colour = 0.3
+unison = 6
+detune = 0.25
+spread = 0.95
+sub = 0.0
+noise = 0.06
+cutoff = 3200
+resonance = 0.1
+env_amount = 0.0
+attack = 3.0
+decay = 4.0
+sustain = 0.9
+release = 10.0
+lfo_rate = 0.05
+lfo_depth = 0.25
+drift = 0.35
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.5
+reverb = 0.75
+reverb_decay = 15.0
+volume = -7

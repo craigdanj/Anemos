@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Glass Harmonica
+category = Keys
+author = Anemos
+comment = Wet-finger glass tones that bloom and ring.
+ichos-state 1
+character = 2
+colour = 0.55
+unison = 2
+detune = 0.1
+spread = 0.4
+sub = 0.0
+noise = 0.02
+cutoff = 8000
+resonance = 0.05
+env_amount = -0.15
+attack = 0.35
+decay = 3.0
+sustain = 0.5
+release = 4.0
+lfo_rate = 4.5
+lfo_depth = 0.08
+drift = 0.1
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.2
+reverb = 0.5
+reverb_decay = 7.0
+volume = -5

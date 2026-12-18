@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Soft Keys
+category = Keys
+author = Anemos
+comment = A quick, gentle plucked pad for chords and arpeggios.
+ichos-state 1
+character = 0
+colour = 0.25
+unison = 3
+detune = 0.2
+spread = 0.5
+sub = 0.0
+noise = 0.03
+cutoff = 1600
+resonance = 0.1
+env_amount = 0.45
+attack = 0.01
+decay = 1.4
+sustain = 0.35
+release = 1.8
+lfo_rate = 0.3
+lfo_depth = 0.05
+drift = 0.15
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.3
+reverb = 0.35
+reverb_decay = 4.0
+volume = -4

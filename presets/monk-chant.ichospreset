@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Monk Chant
+category = Choir
+author = Anemos
+comment = Low male vowels on an octave drone.
+ichos-state 1
+character = 3
+colour = 0.75
+unison = 5
+detune = 0.25
+spread = 0.6
+sub = 0.35
+noise = 0.04
+cutoff = 1800
+resonance = 0.15
+env_amount = 0.0
+attack = 2.0
+decay = 2.0
+sustain = 1.0
+release = 4.0
+lfo_rate = 0.05
+lfo_depth = 0.4
+drift = 0.3
+latch = 0
+drone = 1
+drone_root = 31
+drone_chord = 2
+drone_level = 0.65
+chorus = 0.3
+reverb = 0.55
+reverb_decay = 10.0
+volume = -6

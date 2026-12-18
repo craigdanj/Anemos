@@ -118,7 +118,7 @@ fn block_size_does_not_change_the_sound() {
 #[test]
 fn every_factory_preset_loads_and_plays() {
     let presets = anemos::factory_presets();
-    assert!(presets.len() >= 10);
+    assert!(presets.len() >= 20);
     for preset in presets {
         let mut synth = Anemos::default();
         let params = synth.params();

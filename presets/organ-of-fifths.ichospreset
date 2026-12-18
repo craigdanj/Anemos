@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Organ of Fifths
+category = Drone
+author = Anemos
+comment = Reedy hollow pulse on a sus drone, for modal playing.
+ichos-state 1
+character = 1
+colour = 0.6
+unison = 3
+detune = 0.15
+spread = 0.5
+sub = 0.4
+noise = 0.0
+cutoff = 2500
+resonance = 0.1
+env_amount = 0.0
+attack = 0.6
+decay = 2.0
+sustain = 1.0
+release = 2.0
+lfo_rate = 0.25
+lfo_depth = 0.1
+drift = 0.15
+latch = 0
+drone = 1
+drone_root = 38
+drone_chord = 4
+drone_level = 0.6
+chorus = 0.25
+reverb = 0.4
+reverb_decay = 6.0
+volume = -7

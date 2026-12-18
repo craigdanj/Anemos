@@ -1,0 +1,32 @@
+ichos-preset 1
+name = Angel Voices
+category = Choir
+author = Anemos
+comment = Airy high choir that opens from 'oo' to 'ah' with the LFO.
+ichos-state 1
+character = 3
+colour = 0.15
+unison = 7
+detune = 0.4
+spread = 0.9
+sub = 0.0
+noise = 0.15
+cutoff = 6000
+resonance = 0.1
+env_amount = 0.1
+attack = 2.5
+decay = 2.0
+sustain = 0.9
+release = 5.0
+lfo_rate = 0.06
+lfo_depth = 0.8
+drift = 0.3
+latch = 0
+drone = 0
+drone_root = 36
+drone_chord = 3
+drone_level = 0.7
+chorus = 0.55
+reverb = 0.6
+reverb_decay = 11.0
+volume = -7
