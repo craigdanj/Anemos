@@ -66,6 +66,10 @@ pub struct SynthParams {
     pub drone_chord: EnumParam<DroneChord>,
     pub drone_level: FloatParam,
 
+    pub chorus: FloatParam,
+    pub reverb: FloatParam,
+    pub reverb_decay: FloatParam,
+
     pub volume: FloatParam,
 }
 
@@ -142,6 +146,10 @@ impl Default for SynthParams {
             drone_root: IntParam::new("drone_root", "Drone Root", 36, 24..=60),
             drone_chord: EnumParam::new("drone_chord", "Drone Chord", DroneChord::Open),
             drone_level: percent("drone_level", "Drone Level", 0.7),
+
+            chorus: percent("chorus", "Chorus", 0.3),
+            reverb: percent("reverb", "Reverb", 0.35),
+            reverb_decay: seconds("reverb_decay", "Reverb Decay", 6.0, 0.5, 15.0, 4.0),
 
             volume: FloatParam::new(
                 "volume",

@@ -64,3 +64,53 @@ fn every_character_plays_a_chord_below_clipping() {
         assert!(p > 0.05 && p < 1.0, "character {index}: peak {p}");
     }
 }
+
+#[test]
+fn a_note_rings_out_through_the_reverb_then_stops() {
+    let mut synth = Nephele::default();
+    let params = synth.params();
+    params.attack.set_plain(0.05);
+    params.release.set_plain(0.5);
+    params.reverb_decay.set_plain(2.0);
+    let out = ichos::render(
+        &mut synth,
+        SR,
+        128,
+        6 * SR as usize,
+        &[on(0, 60), off(SR as u32, 60)],
+    );
+    let held = rms(&out[0][SR as usize / 4..SR as usize]);
+    assert!(held > 0.01 && held < 0.4, "rms {held}");
+    // the reverb is still sounding just after the release has ended
+    let ringing = rms(&out[0][(1.6 * SR) as usize..(1.8 * SR) as usize]);
+    assert!(ringing > 1e-4, "ringing {ringing}");
+    let tail = peak(&out[0][5 * SR as usize..]);
+    assert!(tail < 1e-3, "tail {tail}");
+}
+
+#[test]
+fn block_size_does_not_change_the_sound() {
+    // events land on their exact frame and modulation runs in fixed blocks
+    let render = |block| {
+        let mut synth = Nephele::default();
+        let params = synth.params();
+        params.chorus.set_normalized(0.0);
+        params.reverb.set_normalized(0.0);
+        params.drift.set_normalized(0.0);
+        params.lfo_depth.set_normalized(0.0);
+        ichos::render(
+            &mut synth,
+            SR,
+            block,
+            SR as usize / 2,
+            &[on(100, 60), on(3_333, 67), off(10_000, 60)],
+        )
+    };
+    let a = render(64);
+    let b = render(500);
+    let diff = a[0]
+        .iter()
+        .zip(&b[0])
+        .fold(0.0f32, |m, (x, y)| m.max((x - y).abs()));
+    assert!(diff < 1e-4, "{diff}");
+}

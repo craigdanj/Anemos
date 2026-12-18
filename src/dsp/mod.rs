@@ -4,7 +4,7 @@
 pub mod osc;
 pub mod voice;
 
-use ichos::dsp::AdsrSettings;
+use ichos::dsp::{AdsrSettings, Chorus, Reverb};
 use osc::Character;
 use voice::{Source, Voice};
 
@@ -75,6 +75,10 @@ pub struct Settings {
     pub drone_root: u8,
     pub drone_chord: DroneChord,
     pub drone_level: f32,
+    /// Chorus and reverb mix, 0..1, and the reverb's decay in seconds.
+    pub chorus: f32,
+    pub reverb: f32,
+    pub reverb_decay: f32,
     pub volume: f32,
 }
 
@@ -105,6 +109,9 @@ impl Default for Settings {
             drone_root: 36,
             drone_chord: DroneChord::Open,
             drone_level: 0.7,
+            chorus: 0.3,
+            reverb: 0.35,
+            reverb_decay: 6.0,
             volume: 0.5,
         }
     }
@@ -138,6 +145,10 @@ pub struct Engine {
     /// Mod wheel, 0..1: as set, and smoothed.
     wheel: f32,
     wheel_smooth: f32,
+    chorus: Chorus,
+    reverb: Reverb,
+    /// Samples of reverb tail still to play once every voice is silent.
+    tail: usize,
     scratch: [[f32; BLOCK]; 2],
 }
 
@@ -160,8 +171,17 @@ impl Engine {
             lfo_phase: 0.0,
             wheel: 0.0,
             wheel_smooth: 0.0,
+            chorus: Chorus::default(),
+            reverb: Reverb::default(),
+            tail: 0,
             scratch: [[0.0; BLOCK]; 2],
         }
+        .prepared(sample_rate)
+    }
+
+    fn prepared(mut self, sample_rate: f32) -> Self {
+        self.set_sample_rate(sample_rate);
+        self
     }
 
     pub fn set_sample_rate(&mut self, sample_rate: f32) {
@@ -169,11 +189,27 @@ impl Engine {
         for v in self.voices.iter_mut().chain(&mut self.drones) {
             v.set_sample_rate(sample_rate);
         }
+        self.chorus.prepare(sample_rate as f64, 2);
+        self.reverb.prepare(sample_rate as f64, 2);
+        // a slow, wide chorus: three voices drifting around 18 ms
+        let _ = self.chorus.set_voices(3);
+        let _ = self.chorus.set_character(18.0, 0.0);
     }
 
     pub fn apply(&mut self, settings: &Settings) {
         let unlatched = self.settings.latch && !settings.latch;
         self.settings.clone_from(settings);
+        let s = &self.settings;
+        // values come from parameters whose ranges sit inside these
+        let _ = self.chorus.set(0.23, 5.0, s.chorus.clamp(0.0, 1.0));
+        let _ = self.reverb.set(
+            s.reverb_decay.clamp(0.1, 15.0),
+            s.reverb.clamp(0.0, 1.0),
+            7_000.0,
+            25.0,
+            0.85,
+            0.6,
+        );
         if unlatched {
             // keys the latch was holding stop, unless they're still down
             for note in 0..128u8 {
@@ -218,6 +254,9 @@ impl Engine {
         self.down = [false; 128];
         self.latched = [false; 128];
         self.wheel_smooth = self.wheel;
+        self.chorus.reset();
+        self.reverb.reset();
+        self.tail = 0;
     }
 
     pub fn note_on(&mut self, note: u8, velocity: f32) {
@@ -280,8 +319,13 @@ impl Engine {
         self.latched[note as usize & 127]
     }
 
-    pub fn is_active(&self) -> bool {
+    fn voices_active(&self) -> bool {
         self.voices.iter().chain(&self.drones).any(Voice::is_active)
+    }
+
+    /// Whether anything is still sounding, the reverb tail included.
+    pub fn is_active(&self) -> bool {
+        self.tail > 0 || self.voices_active()
     }
 
     pub fn render(&mut self, left: &mut [f32], right: &mut [f32]) {
@@ -313,11 +357,32 @@ impl Engine {
         for v in self.voices.iter_mut().chain(&mut self.drones) {
             v.render(&self.settings, &control, sl, sr);
         }
+        let active = self.voices.iter().chain(&self.drones).any(Voice::is_active);
+        if active {
+            let decay = self.settings.reverb_decay + 0.5;
+            self.tail = (decay * self.sample_rate) as usize;
+        } else {
+            self.tail = self.tail.saturating_sub(frames);
+        }
         let gain = self.settings.volume;
         for i in 0..frames {
-            left[i] = sl[i] * gain;
-            right[i] = sr[i] * gain;
+            let mut frame = [sl[i], sr[i]];
+            self.chorus.process_frame(&mut frame);
+            self.reverb.process_frame(&mut frame);
+            left[i] = ceiling(frame[0] * gain);
+            right[i] = ceiling(frame[1] * gain);
         }
+    }
+}
+
+/// Leaves the signal alone up to 0.8, then rounds it off so it never passes 1.
+#[inline]
+fn ceiling(x: f32) -> f32 {
+    let a = x.abs();
+    if a <= 0.8 {
+        x
+    } else {
+        x.signum() * (0.8 + 0.2 * ((a - 0.8) / 0.2).tanh())
     }
 }
 
