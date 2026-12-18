@@ -3,31 +3,72 @@
 //! The same code runs as a desktop app (`src/main.rs`) and as a CLAP, VST3,
 //! LV2 and AU plugin; Ichos provides the formats, audio and MIDI.
 
-use ichos::prelude::*;
+pub mod dsp;
+pub mod params;
 
-#[derive(Debug, Params)]
-pub struct SynthParams {
-    pub volume: FloatParam,
+use dsp::{Engine, Settings};
+use ichos::dsp::AdsrSettings;
+use ichos::prelude::*;
+use params::SynthParams;
+
+const CC_ALL_SOUND_OFF: u8 = 120;
+const CC_ALL_NOTES_OFF: u8 = 123;
+
+#[derive(Debug)]
+pub struct Nephele {
+    params: Arc<SynthParams>,
+    engine: Engine,
 }
 
-impl Default for SynthParams {
+impl Default for Nephele {
     fn default() -> Self {
         Self {
-            volume: FloatParam::new(
-                "volume",
-                "Volume",
-                -6.0,
-                FloatRange::Linear { min: -40.0, max: 6.0 },
-            )
-            .with_unit(" dB")
-            .with_decimals(1),
+            params: Arc::new(SynthParams::default()),
+            engine: Engine::new(48_000.0),
         }
     }
 }
 
-#[derive(Debug, Default)]
-pub struct Nephele {
-    params: Arc<SynthParams>,
+impl Nephele {
+    fn settings(&self) -> Settings {
+        let p = &*self.params;
+        Settings {
+            character: p.character.value(),
+            colour: p.colour.value(),
+            unison: p.unison.value().clamp(1, 7) as usize,
+            detune: p.detune.value(),
+            spread: p.spread.value(),
+            sub: p.sub.value(),
+            noise: p.noise.value(),
+            cutoff: p.cutoff.value(),
+            resonance: p.resonance.value(),
+            env_amount: p.env_amount.value(),
+            adsr: AdsrSettings {
+                attack: p.attack.value(),
+                decay: p.decay.value(),
+                sustain: p.sustain.value(),
+                release: p.release.value(),
+            },
+            volume: ichos::dsp::db_to_gain(p.volume.value()),
+        }
+    }
+
+    fn handle(&mut self, kind: &EventKind) {
+        match *kind {
+            EventKind::NoteOn { key, velocity, .. } if velocity > 0.0 => {
+                self.engine.note_on(key, velocity)
+            }
+            EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => {
+                self.engine.note_off(key)
+            }
+            EventKind::ControlChange { cc, .. } => match cc {
+                CC_ALL_SOUND_OFF => self.engine.reset(),
+                CC_ALL_NOTES_OFF => self.engine.all_notes_off(),
+                _ => {}
+            },
+            _ => {}
+        }
+    }
 }
 
 impl Plugin for Nephele {
@@ -44,11 +85,50 @@ impl Plugin for Nephele {
         self.params.clone()
     }
 
-    fn process(&mut self, buffer: &mut Buffer<'_, '_>, _: &mut ProcessContext<'_>) -> ProcessStatus {
-        for channel in buffer.channels_mut() {
-            channel.fill(0.0);
+    fn prepare(&mut self, config: &ProcessConfig) -> bool {
+        self.engine.set_sample_rate(config.sample_rate as f32);
+        true
+    }
+
+    fn reset(&mut self) {
+        let s = self.settings();
+        self.engine.apply(&s);
+        self.engine.reset();
+    }
+
+    fn process(
+        &mut self,
+        buffer: &mut Buffer<'_, '_>,
+        context: &mut ProcessContext<'_>,
+    ) -> ProcessStatus {
+        let s = self.settings();
+        self.engine.apply(&s);
+
+        let frames = buffer.frames();
+        let mut channels = buffer.channels_mut();
+        let (Some(left), Some(right)) = (channels.next(), channels.next()) else {
+            return ProcessStatus::Error("Nephele needs a stereo output");
+        };
+        let (left, right) = (&mut left[..frames], &mut right[..frames]);
+        // render up to each event, then apply it: sample-accurate notes
+        let mut start = 0;
+        for event in context.events {
+            let at = (event.time as usize).min(frames);
+            if at > start {
+                self.engine
+                    .render(&mut left[start..at], &mut right[start..at]);
+                start = at;
+            }
+            self.handle(&event.kind);
         }
-        ProcessStatus::Sleep
+        if start < frames {
+            self.engine.render(&mut left[start..], &mut right[start..]);
+        }
+        if self.engine.is_active() {
+            ProcessStatus::Normal
+        } else {
+            ProcessStatus::Sleep
+        }
     }
 }
 
