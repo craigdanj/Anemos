@@ -34,7 +34,9 @@ cargo run --release --example screenshot -- panel.ppm "Deep Abyss"   # render th
 
 Play it with a MIDI keyboard, the on-screen keys, or the computer keyboard:
 `A W S E D F T G Y H U J K O L P ;` play an octave and a half, and `Z` / `X`
-shift the octave. The mod wheel (CC 1) opens the filter.
+shift the octave. The mod wheel (CC 1) opens the filter; pitch bend (±2
+semitones), the sustain and sostenuto pedals and channel pressure work as on
+any synth. Note handling comes from Ichos's `Voices`.
 
 ## The sound
 
@@ -80,7 +82,7 @@ your own beside them.
 | `src/params.rs`    | Every parameter, its range and its id |
 | `src/dsp/osc.rs`   | The six oscillator characters and the vowel formants |
 | `src/dsp/voice.rs` | One voice: unison, sub, noise, filters, envelope, drift |
-| `src/dsp/mod.rs`   | The engine: voice allocation, latch, drone, LFO, chorus, reverb |
+| `src/dsp/mod.rs`   | The engine: two Ichos voice pools, latch, drone, LFO, chorus, reverb |
 | `src/status.rs`    | Levels, scope and held notes, shared lock-free with the panel |
 | `src/ui/`          | The front panel |
 | `src/icon.rs`      | The app icon, drawn in code (`docs/logo/` has the SVG) |

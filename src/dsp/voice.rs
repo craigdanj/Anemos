@@ -1,27 +1,24 @@
 //! One note of the pad: a cloud of detuned oscillators spread across the
 //! stereo field, a sub, breath noise, a filter per side and an envelope.
+//! Ichos's [`Voices`](ichos::voices::Voices) decides which voice plays which
+//! note; a voice only makes the sound.
 
 use super::osc::{Character, Phasor, formants};
 use super::{Control, Settings};
 use ichos::dsp::{Adsr, FilterMode, Noise, NoiseColor, Svf, note_to_hz};
+use ichos::voices::NoteState;
 
 /// The most oscillators one note can stack.
 pub const MAX_UNISON: usize = 7;
 
-/// Where a voice's note came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Source {
-    Key,
-    Drone,
-}
-
 #[derive(Debug)]
 pub struct Voice {
+    /// The key it's playing.
     pub note: u8,
-    pub source: Source,
+    /// The pitch to play, in semitones: the key plus pitch bend and glide,
+    /// updated every control block.
+    pub pitch: f32,
     velocity: f32,
-    /// When the note started, for choosing which voice to steal.
-    pub started: u64,
     /// Extra gain (the drone level, for drone voices).
     pub gain: f32,
     oscs: [Phasor; MAX_UNISON],
@@ -51,9 +48,8 @@ impl Voice {
         noise[1].seed(seed.wrapping_mul(2) + 2);
         Self {
             note: 0,
-            source: Source::Key,
+            pitch: 0.0,
             velocity: 0.0,
-            started: 0,
             gain: 1.0,
             oscs: [Phasor::default(); MAX_UNISON],
             sub: Phasor::default(),
@@ -90,12 +86,11 @@ impl Voice {
 
     /// Starts a note. A voice that is still sounding glides into it from its
     /// current level rather than clicking.
-    pub fn start(&mut self, note: u8, velocity: f32, source: Source, now: u64) {
+    fn begin(&mut self, note: &NoteState) {
         let was_silent = !self.env.is_active();
-        self.note = note;
-        self.velocity = velocity;
-        self.source = source;
-        self.started = now;
+        self.note = note.key;
+        self.pitch = note.pitch();
+        self.velocity = note.velocity;
         self.released = false;
         if was_silent {
             // free-running phases: every note starts from a different place,
@@ -118,33 +113,9 @@ impl Voice {
         self.env.note_on();
     }
 
-    pub fn release(&mut self) {
-        self.released = true;
-        self.env.note_off();
-    }
-
-    pub fn kill(&mut self) {
-        self.env.reset();
-        self.level = 0.0;
-        self.released = true;
-    }
-
-    pub fn is_active(&self) -> bool {
-        self.env.is_active()
-    }
-
-    /// Whether the key is still down (or the drone still wants it).
+    /// Whether the key is still down (or the latch or drone still holds it).
     pub fn is_held(&self) -> bool {
-        self.env.is_active() && !self.is_releasing()
-    }
-
-    pub fn is_releasing(&self) -> bool {
-        self.released
-    }
-
-    /// The envelope level after the last block.
-    pub fn level(&self) -> f32 {
-        self.level
+        self.env.is_active() && !self.released
     }
 
     /// Moves oscillator `i`'s drift on by one block; returns it, -1..1.
@@ -180,17 +151,17 @@ impl Voice {
             };
             let wander = self.wander(i, c.seconds);
             let cents = pos * detune_cents + wander * s.drift * 18.0;
-            let hz = note_to_hz(self.note as f32 + cents / 100.0);
+            let hz = note_to_hz(self.pitch + cents / 100.0);
             self.oscs[i].set_frequency(hz, sr);
             let angle = (0.5 + 0.5 * pos * s.spread) * std::f32::consts::FRAC_PI_2;
             self.pan[i] = (angle.cos() * norm, angle.sin() * norm);
         }
         self.sub
-            .set_frequency(note_to_hz(self.note as f32 - 12.0), sr);
+            .set_frequency(note_to_hz(self.pitch - 12.0), sr);
 
         // filter: cutoff follows the envelope and, gently, the key
         let octaves = s.env_amount * self.level * 6.0
-            + (self.note as f32 - 60.0) / 12.0 * 0.4
+            + (self.pitch - 60.0) / 12.0 * 0.4
             + c.cutoff_octaves;
         let cutoff = (s.cutoff * octaves.exp2()).clamp(30.0, 0.45 * sr);
         let q = 0.6 + 12.0 * s.resonance * s.resonance;
@@ -209,7 +180,7 @@ impl Voice {
         }
         let band_q = 6.0 + 70.0 * colour * colour;
         if ch == Character::Air {
-            let f0 = note_to_hz(self.note as f32);
+            let f0 = note_to_hz(self.pitch);
             for side in &mut self.bands {
                 side[0].set(f0.min(0.45 * sr), band_q, sr as f64);
                 side[1].set((2.0 * f0).min(0.45 * sr), band_q, sr as f64);
@@ -256,5 +227,31 @@ impl Voice {
             *r_out += r * env * amp;
         }
         self.level = env;
+    }
+}
+
+impl ichos::voices::Voice for Voice {
+    fn start(&mut self, note: &NoteState) {
+        self.begin(note);
+    }
+
+    fn release(&mut self, _note: &NoteState) {
+        self.released = true;
+        self.env.note_off();
+    }
+
+    fn is_active(&self) -> bool {
+        self.env.is_active()
+    }
+
+    fn reset(&mut self) {
+        self.env.reset();
+        self.level = 0.0;
+        self.released = true;
+    }
+
+    /// The envelope level after the last block, for stealing the quietest.
+    fn level(&self) -> f32 {
+        self.level
     }
 }

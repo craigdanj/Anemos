@@ -17,11 +17,6 @@ use params::SynthParams;
 use status::Status;
 use std::sync::Mutex;
 
-/// The mod wheel opens the filter.
-const CC_MOD_WHEEL: u8 = 1;
-const CC_ALL_SOUND_OFF: u8 = 120;
-const CC_ALL_NOTES_OFF: u8 = 123;
-
 /// Presets that ship with the synth, embedded at compile time.
 const FACTORY_PRESETS: [&str; 20] = [
     include_str!("../presets/warm-strings.ichospreset"),
@@ -115,21 +110,7 @@ impl Anemos {
     }
 
     fn handle(&mut self, kind: &EventKind) {
-        match *kind {
-            EventKind::NoteOn { key, velocity, .. } if velocity > 0.0 => {
-                self.engine.note_on(key, velocity)
-            }
-            EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => {
-                self.engine.note_off(key)
-            }
-            EventKind::ControlChange { cc, value, .. } => match cc {
-                CC_MOD_WHEEL => self.engine.set_mod_wheel(value),
-                CC_ALL_SOUND_OFF => self.engine.reset(),
-                CC_ALL_NOTES_OFF => self.engine.all_notes_off(),
-                _ => {}
-            },
-            _ => {}
-        }
+        self.engine.handle(kind);
     }
 }
 
@@ -193,6 +174,9 @@ impl Plugin for Anemos {
         if start < frames {
             self.engine.render(&mut left[start..], &mut right[start..]);
         }
+        // let the host know which notes have finished (CLAP note ends)
+        self.engine
+            .take_note_ends(context.output_events, frames.saturating_sub(1) as u32);
         self.status.record(left, right);
         self.status.set_lfo(self.engine.lfo_phase());
         let engine = &self.engine;

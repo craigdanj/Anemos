@@ -1,12 +1,17 @@
-//! The synth engine: voices and allocation. Everything here runs on the
-//! audio thread and never allocates after `set_sample_rate`.
+//! The synth engine: the latch, the drone, motion and effects around two
+//! pools of voices. Ichos's [`Voices`] does the note handling: allocation and
+//! stealing, pitch bend, the sustain and sostenuto pedals, and reporting note
+//! ends to the host. Everything here runs on the audio thread and never
+//! allocates after [`Engine::new`].
 
 pub mod osc;
 pub mod voice;
 
 use ichos::dsp::{AdsrSettings, Chorus, Reverb};
+use ichos::voices::{Stealing, VoiceConfig, Voices};
+use ichos::{EventKind, EventOutput};
 use osc::Character;
-use voice::{Source, Voice};
+use voice::Voice;
 
 /// Voices for played notes. Pads overlap a lot on long releases.
 pub const KEY_VOICES: usize = 16;
@@ -133,13 +138,18 @@ const BLOCK: usize = 32;
 #[derive(Debug)]
 pub struct Engine {
     sample_rate: f32,
-    voices: Vec<Voice>,
-    drones: Vec<Voice>,
+    /// Played notes, and the drone's own voices: it feeds them its chord as
+    /// note events, so bend and pedals never touch it.
+    keys: Voices<Voice>,
+    drones: Voices<Voice>,
     settings: Settings,
-    clock: u64,
     /// Keys physically down, and keys the latch is holding.
     down: [bool; 128],
     latched: [bool; 128],
+    /// Notes the drone is holding.
+    drone_notes: [bool; 128],
+    /// Notes sounding and not released, from keys, pedals, latch or drone.
+    held: [bool; 128],
     /// LFO position in cycles, 0..1.
     lfo_phase: f32,
     /// Mod wheel, 0..1: as set, and smoothed.
@@ -154,20 +164,26 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(sample_rate: f32) -> Self {
-        let voices = (0..KEY_VOICES as u32)
-            .map(|i| Voice::new(sample_rate, i + 1))
-            .collect();
-        let drones = (0..DRONE_VOICES as u32)
-            .map(|i| Voice::new(sample_rate, 1000 + i))
-            .collect();
+        let pool = |polyphony: usize, seed: u32| {
+            let config = VoiceConfig {
+                polyphony,
+                // released pads are always taken first; then the quietest
+                stealing: Stealing::Quietest,
+                ..VoiceConfig::default()
+            };
+            Voices::new(config, sample_rate as f64, |i| {
+                Voice::new(sample_rate, seed + i as u32)
+            })
+        };
         Self {
             sample_rate,
-            voices,
-            drones,
+            keys: pool(KEY_VOICES, 1),
+            drones: pool(DRONE_VOICES, 1000),
             settings: Settings::default(),
-            clock: 0,
             down: [false; 128],
             latched: [false; 128],
+            drone_notes: [false; 128],
+            held: [false; 128],
             lfo_phase: 0.0,
             wheel: 0.0,
             wheel_smooth: 0.0,
@@ -186,8 +202,9 @@ impl Engine {
 
     pub fn set_sample_rate(&mut self, sample_rate: f32) {
         self.sample_rate = sample_rate;
-        for v in self.voices.iter_mut().chain(&mut self.drones) {
-            v.set_sample_rate(sample_rate);
+        for pool in [&mut self.keys, &mut self.drones] {
+            pool.set_sample_rate(sample_rate as f64);
+            pool.voices_mut().for_each(|v| v.set_sample_rate(sample_rate));
         }
         self.chorus.prepare(sample_rate as f64, 2);
         self.reverb.prepare(sample_rate as f64, 2);
@@ -212,101 +229,137 @@ impl Engine {
         );
         if unlatched {
             // keys the latch was holding stop, unless they're still down
-            for note in 0..128u8 {
-                if self.latched[note as usize] && !self.down[note as usize] {
-                    release(&mut self.voices, note);
+            for key in 0..128u8 {
+                if self.latched[key as usize] && !self.down[key as usize] {
+                    self.keys.handle(&note_off(key));
                 }
             }
             self.latched = [false; 128];
         }
         self.update_drone();
+        self.refresh_held();
     }
 
     /// Starts and releases drone voices so they hold exactly the chord asked for.
     fn update_drone(&mut self) {
         let s = &self.settings;
-        let mut wanted = [None; 4];
+        let mut wanted = [false; 128];
         if s.drone {
-            for (w, i) in wanted.iter_mut().zip(s.drone_chord.intervals()) {
-                *w = Some(s.drone_root.saturating_add(*i).min(127));
+            for i in s.drone_chord.intervals() {
+                wanted[s.drone_root.saturating_add(*i).min(127) as usize] = true;
             }
         }
-        for v in &mut self.drones {
-            v.gain = s.drone_level;
-            if v.is_held() && !wanted.contains(&Some(v.note)) {
-                v.release();
-            }
-        }
-        for note in wanted.into_iter().flatten() {
-            if !self.drones.iter().any(|v| v.is_held() && v.note == note) {
-                self.clock += 1;
-                let i = allocate(&self.drones, note);
-                self.drones[i].start(note, 0.8, Source::Drone, self.clock);
+        let level = s.drone_level;
+        self.drones.voices_mut().for_each(|v| v.gain = level);
+        for key in 0..128u8 {
+            let k = key as usize;
+            if self.drone_notes[k] != wanted[k] {
+                self.drone_notes[k] = wanted[k];
+                self.drones.handle(&if wanted[k] {
+                    note_on(key, 0.8)
+                } else {
+                    note_off(key)
+                });
             }
         }
     }
 
     /// Silences everything at once.
     pub fn reset(&mut self) {
-        for v in self.voices.iter_mut().chain(&mut self.drones) {
-            v.kill();
-        }
+        self.keys.reset();
+        self.drones.reset();
         self.down = [false; 128];
         self.latched = [false; 128];
+        // the drone starts again at the next `apply`, if it's on
+        self.drone_notes = [false; 128];
+        self.held = [false; 128];
         self.wheel_smooth = self.wheel;
         self.chorus.reset();
         self.reverb.reset();
         self.tail = 0;
     }
 
-    pub fn note_on(&mut self, note: u8, velocity: f32) {
-        let n = note as usize & 127;
-        self.down[n] = true;
-        if self.settings.latch {
-            if self.latched[n] {
-                // pressing a latched key again lets it go
-                self.latched[n] = false;
-                release(&mut self.voices, note);
-                return;
+    /// Handles a note, controller, bend or expression event.
+    pub fn handle(&mut self, event: &EventKind) {
+        match *event {
+            EventKind::NoteOn { key, velocity, .. } if velocity > 0.0 => {
+                let k = key as usize & 127;
+                self.down[k] = true;
+                if self.settings.latch {
+                    if self.latched[k] {
+                        // pressing a latched key again lets it go
+                        self.latched[k] = false;
+                        self.keys.handle(&release_of(event));
+                        self.refresh_held();
+                        return;
+                    }
+                    self.latched[k] = true;
+                }
+                self.keys.handle(event);
             }
-            self.latched[n] = true;
+            EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => {
+                let k = key as usize & 127;
+                self.down[k] = false;
+                if !self.latched[k] {
+                    self.keys.handle(&release_of(event));
+                }
+            }
+            EventKind::ControlChange { cc: CC_MOD_WHEEL, value, .. } => {
+                self.wheel = value.clamp(0.0, 1.0);
+            }
+            EventKind::ControlChange { cc: CC_ALL_SOUND_OFF, .. } => self.reset(),
+            EventKind::ControlChange { cc: CC_ALL_NOTES_OFF, .. } => self.all_notes_off(),
+            // pitch bend, pedals, pressure, note expressions, host modulation
+            _ => {
+                self.keys.handle(event);
+            }
         }
-        self.clock += 1;
-        let i = allocate(&self.voices, note);
-        self.voices[i].start(note, velocity, Source::Key, self.clock);
+        self.refresh_held();
     }
 
-    pub fn note_off(&mut self, note: u8) {
-        let n = note as usize & 127;
-        self.down[n] = false;
-        if !self.latched[n] {
-            release(&mut self.voices, note);
-        }
+    /// Plays a key on MIDI channel 1.
+    pub fn note_on(&mut self, key: u8, velocity: f32) {
+        self.handle(&note_on(key, velocity));
     }
 
-    /// Releases every played and latched note. The drone keeps going: it
-    /// follows its own switch.
+    /// Releases a key on MIDI channel 1.
+    pub fn note_off(&mut self, key: u8) {
+        self.handle(&note_off(key));
+    }
+
+    /// Releases every played and latched note on every channel. The drone
+    /// keeps going: it follows its own switch.
     pub fn all_notes_off(&mut self) {
-        for v in &mut self.voices {
-            if v.is_held() {
-                v.release();
-            }
+        for channel in 0..16 {
+            self.keys.handle(&EventKind::ControlChange {
+                channel,
+                cc: CC_ALL_NOTES_OFF,
+                value: 0.0,
+            });
         }
         self.down = [false; 128];
         self.latched = [false; 128];
+        self.refresh_held();
     }
 
-    /// Whether a note is sounding and not released, from a key, the latch or the drone.
+    /// Notes that ended since the last call, for the host.
+    pub fn take_note_ends(&mut self, out: &mut EventOutput, time: u32) {
+        self.keys.take_note_ends(out, time);
+    }
+
+    fn refresh_held(&mut self) {
+        self.held = [false; 128];
+        for v in self.keys.voices_mut().chain(self.drones.voices_mut()) {
+            if v.is_held() {
+                self.held[v.note as usize & 127] = true;
+            }
+        }
+    }
+
+    /// Whether a note is sounding and not released, from a key, a pedal, the
+    /// latch or the drone.
     pub fn is_key_down(&self, note: u8) -> bool {
-        self.voices
-            .iter()
-            .chain(&self.drones)
-            .any(|v| v.note == note && v.is_held())
-    }
-
-    /// The mod wheel, 0..1: opens the filter by up to three octaves.
-    pub fn set_mod_wheel(&mut self, value: f32) {
-        self.wheel = value.clamp(0.0, 1.0);
+        self.held[note as usize & 127]
     }
 
     /// The LFO's position in cycles, 0..1, for the panel.
@@ -319,13 +372,9 @@ impl Engine {
         self.latched[note as usize & 127]
     }
 
-    fn voices_active(&self) -> bool {
-        self.voices.iter().chain(&self.drones).any(Voice::is_active)
-    }
-
     /// Whether anything is still sounding, the reverb tail included.
     pub fn is_active(&self) -> bool {
-        self.tail > 0 || self.voices_active()
+        self.tail > 0 || self.keys.is_active() || self.drones.is_active()
     }
 
     pub fn render(&mut self, left: &mut [f32], right: &mut [f32]) {
@@ -354,10 +403,15 @@ impl Engine {
         let (sl, sr) = (&mut sl[..frames], &mut sr[..frames]);
         sl.fill(0.0);
         sr.fill(0.0);
-        for v in self.voices.iter_mut().chain(&mut self.drones) {
-            v.render(&self.settings, &control, sl, sr);
+        for pool in [&mut self.keys, &mut self.drones] {
+            for (v, note) in pool.active_mut() {
+                v.pitch = note.pitch();
+                v.render(&self.settings, &control, sl, sr);
+            }
+            // moves glides on and frees voices that have gone quiet
+            pool.advance(frames as u32);
         }
-        let active = self.voices.iter().chain(&self.drones).any(Voice::is_active);
+        let active = self.keys.is_active() || self.drones.is_active();
         if active {
             let decay = self.settings.reverb_decay + 0.5;
             self.tail = (decay * self.sample_rate) as usize;
@@ -372,6 +426,7 @@ impl Engine {
             left[i] = ceiling(frame[0] * gain);
             right[i] = ceiling(frame[1] * gain);
         }
+        self.refresh_held();
     }
 }
 
@@ -386,33 +441,46 @@ fn ceiling(x: f32) -> f32 {
     }
 }
 
-fn release(pool: &mut [Voice], note: u8) {
-    for v in pool {
-        if v.note == note && v.is_held() {
-            v.release();
-        }
+/// The mod wheel opens the filter by up to three octaves.
+pub const CC_MOD_WHEEL: u8 = 1;
+pub const CC_ALL_SOUND_OFF: u8 = 120;
+pub const CC_ALL_NOTES_OFF: u8 = 123;
+
+fn note_on(key: u8, velocity: f32) -> EventKind {
+    EventKind::NoteOn {
+        channel: 0,
+        key,
+        velocity,
+        note_id: -1,
     }
 }
 
-/// Picks the voice for a new note: the one already playing it, else a free
-/// one, else the quietest released one, else the oldest.
-fn allocate(pool: &[Voice], note: u8) -> usize {
-    pool.iter()
-        .position(|v| v.is_active() && v.note == note)
-        .or_else(|| pool.iter().position(|v| !v.is_active()))
-        .or_else(|| {
-            pool.iter()
-                .enumerate()
-                .filter(|(_, v)| v.is_releasing())
-                .min_by(|a, b| a.1.level().total_cmp(&b.1.level()))
-                .map(|(i, _)| i)
-        })
-        .unwrap_or_else(|| {
-            pool.iter()
-                .enumerate()
-                .min_by_key(|(_, v)| v.started)
-                .map_or(0, |(i, _)| i)
-        })
+fn note_off(key: u8) -> EventKind {
+    EventKind::NoteOff {
+        channel: 0,
+        key,
+        velocity: 0.0,
+        note_id: -1,
+    }
+}
+
+/// The note-off that ends the note `event` starts or stops: same channel,
+/// key and note ID. A note-on with velocity 0 is a note-off.
+fn release_of(event: &EventKind) -> EventKind {
+    match *event {
+        EventKind::NoteOn {
+            channel,
+            key,
+            note_id,
+            ..
+        } => EventKind::NoteOff {
+            channel,
+            key,
+            velocity: 0.0,
+            note_id,
+        },
+        other => other,
+    }
 }
 
 #[cfg(test)]
@@ -469,5 +537,45 @@ mod tests {
         s.drone = false;
         e.apply(&s);
         assert!((0..128).all(|n| !e.is_key_down(n)));
+    }
+
+    #[test]
+    fn the_sustain_pedal_holds_released_keys() {
+        let mut e = Engine::new(48_000.0);
+        e.apply(&Settings::default());
+        let pedal = |value| EventKind::ControlChange {
+            channel: 0,
+            cc: 64,
+            value,
+        };
+        e.note_on(60, 0.8);
+        e.handle(&pedal(1.0));
+        e.note_off(60);
+        run(&mut e, 256);
+        assert!(e.is_key_down(60));
+        e.handle(&pedal(0.0));
+        assert!(!e.is_key_down(60));
+    }
+
+    #[test]
+    fn pitch_bend_moves_played_notes_but_not_the_drone() {
+        let mut e = Engine::new(48_000.0);
+        e.apply(&Settings {
+            drone: true,
+            drone_root: 36,
+            drone_chord: DroneChord::Root,
+            ..Settings::default()
+        });
+        e.note_on(60, 0.8);
+        // full bend up: the default range is two semitones
+        e.handle(&EventKind::PitchBend {
+            channel: 0,
+            value: 1.0,
+        });
+        run(&mut e, 64);
+        let keys: Vec<f32> = e.keys.active_mut().map(|(v, _)| v.pitch).collect();
+        let drones: Vec<f32> = e.drones.active_mut().map(|(v, _)| v.pitch).collect();
+        assert_eq!(keys, vec![62.0]);
+        assert_eq!(drones, vec![36.0]);
     }
 }
