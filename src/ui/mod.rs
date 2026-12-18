@@ -14,7 +14,7 @@ use ichos::{EventSender, PresetLibrary};
 use std::sync::Mutex;
 
 /// Window size.
-pub const SIZE: (u32, u32) = (1120, 812);
+pub const SIZE: (u32, u32) = (1120, 860);
 
 /// Accents: the skin's cyan for the source, teal for motion, cobalt for the
 /// filter and space, violet for the drone.
@@ -309,7 +309,7 @@ impl Panel {
                 EnvelopeEditor::new(&mut env)
                     .max_time(20.0)
                     .accent(CYAN)
-                    .size(Vec2::new(300.0, 118.0)),
+                    .size(Vec2::new(300.0, 92.0)),
             );
             send(ui, &response, &p.attack, p.attack.normalized_of(env.attack));
             send(ui, &response, &p.decay, p.decay.normalized_of(env.decay));
@@ -343,7 +343,7 @@ impl Panel {
                     .amount(0.15 + 0.85 * p.lfo_depth.value())
                     .cycles(1.0)
                     .accent(TEAL)
-                    .size(Vec2::new(200.0, 118.0)),
+                    .size(Vec2::new(200.0, 92.0)),
             );
             ui.horizontal(|ui| {
                 knob(ui, &p.lfo_rate, "RATE", TEAL, true);
@@ -362,7 +362,6 @@ impl Panel {
                 .show(ui, |ui| {
                     knob(ui, &p.reverb, "REVERB", COBALT, false);
                     knob(ui, &p.reverb_decay, "DECAY", COBALT, true);
-                    ui.end_row();
                     knob(ui, &p.chorus, "CHORUS", COBALT, false);
                     ui.end_row();
                 });
@@ -415,6 +414,7 @@ impl Panel {
         Module::new("")
             .margin(egui::Margin::symmetric(16, 12))
             .show(ui, |ui| {
+                ui.set_min_width(ui.available_width() - 4.0);
                 ui.horizontal_top(|ui| {
                     let before = self.wheel;
                     ui.add(
