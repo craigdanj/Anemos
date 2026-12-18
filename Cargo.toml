@@ -38,3 +38,7 @@ vendor = "Anemos"
 au-type = "aumu"
 au-subtype = "Anem"
 au-manufacturer = "Anem"
+
+[dev-dependencies]
+# only for examples/screenshot.rs, which renders the panel to a PPM file
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow"] }
