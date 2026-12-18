@@ -5,11 +5,16 @@
 
 pub mod dsp;
 pub mod params;
+pub mod status;
+pub mod ui;
 
 use dsp::{Engine, Settings};
 use ichos::dsp::AdsrSettings;
 use ichos::prelude::*;
+use ichos::{EventReceiver, EventSender, event_queue};
 use params::SynthParams;
+use status::Status;
+use std::sync::Mutex;
 
 /// The mod wheel opens the filter.
 const CC_MOD_WHEEL: u8 = 1;
@@ -20,13 +25,23 @@ const CC_ALL_NOTES_OFF: u8 = 123;
 pub struct Nephele {
     params: Arc<SynthParams>,
     engine: Engine,
+    /// Notes from the on-screen keyboard. The GUI end is shared because hosts
+    /// may close and reopen the editor; only the GUI thread locks it.
+    keyboard_tx: Arc<Mutex<EventSender>>,
+    keyboard_rx: EventReceiver,
+    /// Levels, the scope, the LFO and held notes for the panel.
+    status: Arc<Status>,
 }
 
 impl Default for Nephele {
     fn default() -> Self {
+        let (tx, rx) = event_queue(512);
         Self {
             params: Arc::new(SynthParams::default()),
             engine: Engine::new(48_000.0),
+            keyboard_tx: Arc::new(Mutex::new(tx)),
+            keyboard_rx: rx,
+            status: Arc::new(Status::default()),
         }
     }
 }
@@ -115,6 +130,9 @@ impl Plugin for Nephele {
         buffer: &mut Buffer<'_, '_>,
         context: &mut ProcessContext<'_>,
     ) -> ProcessStatus {
+        while let Some(kind) = self.keyboard_rx.try_recv() {
+            self.handle(&kind);
+        }
         let s = self.settings();
         self.engine.apply(&s);
 
@@ -138,11 +156,26 @@ impl Plugin for Nephele {
         if start < frames {
             self.engine.render(&mut left[start..], &mut right[start..]);
         }
+        self.status.record(left, right);
+        self.status.set_lfo(self.engine.lfo_phase());
+        let engine = &self.engine;
+        self.status
+            .set_notes(|n| engine.is_key_down(n), |n| engine.is_latched(n));
         if self.engine.is_active() {
             ProcessStatus::Normal
         } else {
             ProcessStatus::Sleep
         }
+    }
+
+    fn editor(&mut self) -> Option<Box<dyn Editor>> {
+        let library = ichos::PresetLibrary::new(&Self::INFO, Vec::new());
+        Some(ui::editor(ui::Panel::new(
+            self.params.clone(),
+            self.status.clone(),
+            self.keyboard_tx.clone(),
+            library,
+        )))
     }
 }
 
