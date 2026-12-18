@@ -11,6 +11,8 @@ use ichos::dsp::AdsrSettings;
 use ichos::prelude::*;
 use params::SynthParams;
 
+/// The mod wheel opens the filter.
+const CC_MOD_WHEEL: u8 = 1;
 const CC_ALL_SOUND_OFF: u8 = 120;
 const CC_ALL_NOTES_OFF: u8 = 123;
 
@@ -49,6 +51,9 @@ impl Nephele {
                 sustain: p.sustain.value(),
                 release: p.release.value(),
             },
+            lfo_rate: p.lfo_rate.value(),
+            lfo_depth: p.lfo_depth.value(),
+            drift: p.drift.value(),
             latch: p.latch.value(),
             drone: p.drone.value(),
             drone_root: p.drone_root.value().clamp(0, 127) as u8,
@@ -66,7 +71,8 @@ impl Nephele {
             EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => {
                 self.engine.note_off(key)
             }
-            EventKind::ControlChange { cc, .. } => match cc {
+            EventKind::ControlChange { cc, value, .. } => match cc {
+                CC_MOD_WHEEL => self.engine.set_mod_wheel(value),
                 CC_ALL_SOUND_OFF => self.engine.reset(),
                 CC_ALL_NOTES_OFF => self.engine.all_notes_off(),
                 _ => {}

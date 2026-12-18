@@ -64,6 +64,11 @@ pub struct Settings {
     pub resonance: f32,
     pub env_amount: f32,
     pub adsr: AdsrSettings,
+    /// LFO rate (Hz) and how far it sweeps the filter (0..1 = up to ±2 octaves).
+    pub lfo_rate: f32,
+    pub lfo_depth: f32,
+    /// How far each oscillator wanders in pitch, 0..1.
+    pub drift: f32,
     /// Played notes keep sounding until their key is pressed again.
     pub latch: bool,
     pub drone: bool,
@@ -92,6 +97,9 @@ impl Default for Settings {
                 sustain: 0.8,
                 release: 3.0,
             },
+            lfo_rate: 0.15,
+            lfo_depth: 0.2,
+            drift: 0.3,
             latch: false,
             drone: false,
             drone_root: 36,
@@ -108,6 +116,8 @@ pub struct Control {
     pub sample_rate: f32,
     /// Added to every voice's filter cutoff, in octaves.
     pub cutoff_octaves: f32,
+    /// Length of this block, in seconds.
+    pub seconds: f32,
 }
 
 /// Samples per control block: modulation is updated this often.
@@ -123,6 +133,11 @@ pub struct Engine {
     /// Keys physically down, and keys the latch is holding.
     down: [bool; 128],
     latched: [bool; 128],
+    /// LFO position in cycles, 0..1.
+    lfo_phase: f32,
+    /// Mod wheel, 0..1: as set, and smoothed.
+    wheel: f32,
+    wheel_smooth: f32,
     scratch: [[f32; BLOCK]; 2],
 }
 
@@ -142,6 +157,9 @@ impl Engine {
             clock: 0,
             down: [false; 128],
             latched: [false; 128],
+            lfo_phase: 0.0,
+            wheel: 0.0,
+            wheel_smooth: 0.0,
             scratch: [[0.0; BLOCK]; 2],
         }
     }
@@ -199,6 +217,7 @@ impl Engine {
         }
         self.down = [false; 128];
         self.latched = [false; 128];
+        self.wheel_smooth = self.wheel;
     }
 
     pub fn note_on(&mut self, note: u8, velocity: f32) {
@@ -246,6 +265,16 @@ impl Engine {
             .any(|v| v.note == note && v.is_held())
     }
 
+    /// The mod wheel, 0..1: opens the filter by up to three octaves.
+    pub fn set_mod_wheel(&mut self, value: f32) {
+        self.wheel = value.clamp(0.0, 1.0);
+    }
+
+    /// The LFO's position in cycles, 0..1, for the panel.
+    pub fn lfo_phase(&self) -> f32 {
+        self.lfo_phase
+    }
+
     /// Whether the latch is holding this key.
     pub fn is_latched(&self, note: u8) -> bool {
         self.latched[note as usize & 127]
@@ -266,9 +295,16 @@ impl Engine {
 
     fn render_block(&mut self, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len();
+        let seconds = frames as f32 / self.sample_rate;
+        let s = &self.settings;
+        self.lfo_phase = (self.lfo_phase + s.lfo_rate * seconds).fract();
+        let lfo = (self.lfo_phase * std::f32::consts::TAU).sin();
+        // ~30 ms to follow the wheel, so it never zippers
+        self.wheel_smooth += (self.wheel - self.wheel_smooth) * (seconds / 0.03).min(1.0);
         let control = Control {
             sample_rate: self.sample_rate,
-            cutoff_octaves: 0.0,
+            cutoff_octaves: lfo * s.lfo_depth * 2.0 + self.wheel_smooth * 3.0,
+            seconds,
         };
         let [sl, sr] = &mut self.scratch;
         let (sl, sr) = (&mut sl[..frames], &mut sr[..frames]);

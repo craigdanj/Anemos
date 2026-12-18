@@ -56,6 +56,10 @@ pub struct SynthParams {
     pub sustain: FloatParam,
     pub release: FloatParam,
 
+    pub lfo_rate: FloatParam,
+    pub lfo_depth: FloatParam,
+    pub drift: FloatParam,
+
     pub latch: BoolParam,
     pub drone: BoolParam,
     pub drone_root: IntParam,
@@ -121,6 +125,17 @@ impl Default for SynthParams {
             decay: seconds("decay", "Decay", 2.0, 0.01, 20.0, 2.0),
             sustain: percent("sustain", "Sustain", 0.8),
             release: seconds("release", "Release", 3.0, 0.01, 30.0, 3.0),
+
+            lfo_rate: FloatParam::new(
+                "lfo_rate",
+                "LFO Rate",
+                0.15,
+                FloatRange::skewed_around(0.01, 8.0, 0.4),
+            )
+            .with_unit(" Hz")
+            .with_decimals(2),
+            lfo_depth: percent("lfo_depth", "LFO Depth", 0.2),
+            drift: percent("drift", "Drift", 0.3),
 
             latch: BoolParam::new("latch", "Latch", false),
             drone: BoolParam::new("drone", "Drone", false),

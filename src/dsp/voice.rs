@@ -34,6 +34,9 @@ pub struct Voice {
     bands: [[Svf; 2]; 2],
     noise: [Noise; 2],
     pan: [(f32, f32); MAX_UNISON],
+    /// Each oscillator's slow pitch wander: where it is, where it's heading
+    /// and how long until it picks a new goal.
+    drift: [(f32, f32, f32); MAX_UNISON],
     rng: u32,
 }
 
@@ -64,6 +67,7 @@ impl Voice {
             bands: std::array::from_fn(|_| std::array::from_fn(|_| Svf::new(FilterMode::BandPass))),
             noise,
             pan: [(0.0, 0.0); MAX_UNISON],
+            drift: [(0.0, 0.0, 0.0); MAX_UNISON],
             rng: seed.wrapping_mul(747_796_405).wrapping_add(2_891_336_453) | 1,
         }
     }
@@ -143,6 +147,19 @@ impl Voice {
         self.level
     }
 
+    /// Moves oscillator `i`'s drift on by one block; returns it, -1..1.
+    fn wander(&mut self, i: usize, seconds: f32) -> f32 {
+        let (mut value, mut target, mut timer) = self.drift[i];
+        timer -= seconds;
+        if timer <= 0.0 {
+            target = self.random() * 2.0 - 1.0;
+            timer = 0.4 + 1.6 * self.random();
+        }
+        value += (target - value) * (seconds / 0.8).min(1.0);
+        self.drift[i] = (value, target, timer);
+        value
+    }
+
     /// Adds this voice into `left` and `right` (one control block).
     pub fn render(&mut self, s: &Settings, c: &Control, left: &mut [f32], right: &mut [f32]) {
         if !self.env.is_active() {
@@ -161,7 +178,8 @@ impl Voice {
             } else {
                 i as f32 / (n - 1) as f32 * 2.0 - 1.0
             };
-            let cents = pos * detune_cents;
+            let wander = self.wander(i, c.seconds);
+            let cents = pos * detune_cents + wander * s.drift * 18.0;
             let hz = note_to_hz(self.note as f32 + cents / 100.0);
             self.oscs[i].set_frequency(hz, sr);
             let angle = (0.5 + 0.5 * pos * s.spread) * std::f32::consts::FRAC_PI_2;
