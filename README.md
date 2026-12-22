@@ -2,7 +2,11 @@
 
 A **drone and pad synthesizer**, as a desktop app for macOS, Windows and Linux
 and a **CLAP, VST3, LV2 and AU plugin**. Audio, MIDI and plugin formats come
-from **Ichos**; the front panel is built with **crug**.
+from **Ichos**. The front panel is drawn on the GPU with Ichos's Vello
+widgets, in the sci-fi skin; where the GPU can't be used, or with
+`ICHOS_GUI=egui`, a **crug** panel opens instead. The window is resizable:
+drag its corner and the whole panel scales to fit, keeping its shape, down
+to 75% of its full size.
 
 ![The Anemos front panel](docs/screenshot.jpg)
 
@@ -29,7 +33,8 @@ cargo ichos validate anemos --release            # run whichever validators are 
 cargo test
 
 tools/bundle-macos.sh                            # target/bundle/Anemos.app with its icon
-cargo run --release --example screenshot -- panel.ppm "Deep Abyss"   # render the panel to an image
+cargo test editor_snapshot -- --ignored         # draw the panel to target/anemos-editor.png
+cargo run --release --example screenshot -- panel.ppm "Deep Abyss"   # the crug fallback panel, to an image
 ```
 
 Play it with a MIDI keyboard, the on-screen keys, or the computer keyboard:
@@ -84,7 +89,8 @@ your own beside them.
 | `src/dsp/voice.rs` | One voice: unison, sub, noise, filters, envelope, drift |
 | `src/dsp/mod.rs`   | The engine: two Ichos voice pools, latch, drone, LFO, chorus, reverb |
 | `src/status.rs`    | Levels, scope and held notes, shared lock-free with the panel |
-| `src/ui/`          | The front panel |
+| `src/ui/vello.rs`  | The front panel, drawn with Vello |
+| `src/ui/mod.rs`    | The crug panel it falls back to |
 | `src/icon.rs`      | The app icon, drawn in code (`docs/logo/` has the SVG) |
 | `presets/`         | Factory presets, embedded at compile time |
 | `tests/render.rs`  | Renders every character and preset offline and checks levels |

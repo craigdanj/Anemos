@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
 /// Points in the scope trace.
 pub const SCOPE_LEN: usize = 384;
 /// Output samples per scope point: 384 × 6 ≈ 48 ms at 48 kHz.
-const SCOPE_STRIDE: usize = 6;
+pub(crate) const SCOPE_STRIDE: usize = 6;
 
 #[derive(Debug, Default)]
 struct AtomicF32(AtomicU32);

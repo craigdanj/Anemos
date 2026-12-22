@@ -1,6 +1,8 @@
-//! The synth's front panel, built with crug's sci-fi skin.
+//! The synth's front panel built with crug's sci-fi skin, opened where the
+//! Vello panel in [`vello`] can't run (no usable GPU, or `ICHOS_GUI=egui`).
 
 pub mod controls;
+pub mod vello;
 
 use crate::params::{SynthParams, note_name};
 use crate::status::Status;

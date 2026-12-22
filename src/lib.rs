@@ -191,12 +191,22 @@ impl Plugin for Anemos {
 
     fn editor(&mut self) -> Option<Box<dyn Editor>> {
         let library = ichos::PresetLibrary::new(&Self::INFO, Self::factory_presets());
-        Some(ui::editor(ui::Panel::new(
+        let fallback = ui::editor(ui::Panel::new(
             self.params.clone(),
             self.status.clone(),
             self.keyboard_tx.clone(),
             library,
-        )))
+        ));
+        let library = ichos::PresetLibrary::new(&Self::INFO, Self::factory_presets());
+        Some(ui::vello::editor(
+            ui::vello::Panel::new(
+                self.params.clone(),
+                self.status.clone(),
+                self.keyboard_tx.clone(),
+                library,
+            ),
+            fallback,
+        ))
     }
 }
 
