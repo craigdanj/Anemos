@@ -218,11 +218,13 @@ impl Panel {
             choice,
             CYAN,
         );
+        ui.tooltip(choice, "The kind of oscillator each voice starts from");
         let cells = layout::columns(knobs, 6, 4.0);
         knob(
             ui,
             &p.colour,
             p.character.value().colour_name(),
+            "Shapes the sound the way the chosen character suggests: its name changes with the character",
             CYAN,
             cells[0],
         );
@@ -230,12 +232,13 @@ impl Panel {
             .arc(true)
             .accent(CYAN)
             .label("VOICES")
+            .tooltip("How many detuned copies of each note play together")
             .formatter(|n| format!("{:.0}", n))
             .show_labelled(ui, cells[1]);
-        knob(ui, &p.detune, "DETUNE", CYAN, cells[2]);
-        knob(ui, &p.spread, "SPREAD", CYAN, cells[3]);
-        knob(ui, &p.sub, "SUB", CYAN, cells[4]);
-        knob(ui, &p.noise, "BREATH", CYAN, cells[5]);
+        knob(ui, &p.detune, "DETUNE", "How far apart in pitch the unison voices are", CYAN, cells[2]);
+        knob(ui, &p.spread, "SPREAD", "How widely the unison voices spread across the stereo field", CYAN, cells[3]);
+        knob(ui, &p.sub, "SUB", "An extra tone an octave below each note", CYAN, cells[4]);
+        knob(ui, &p.noise, "BREATH", "Breath noise mixed under the tone", CYAN, cells[5]);
     }
 
     fn filter(&mut self, ui: &mut Ui<'_>, rect: Rect) {
@@ -243,13 +246,14 @@ impl Panel {
         let module = Module::new("FILTER").show(ui, rect);
         let (knobs, hint) = layout::split_bottom(module.body, 16.0, 6.0);
         let cells = layout::columns(knobs, 3, 4.0);
-        knob(ui, &p.cutoff, "CUTOFF", COBALT, cells[0]);
-        knob(ui, &p.resonance, "RESO", COBALT, cells[1]);
+        knob(ui, &p.cutoff, "CUTOFF", "Where the filter starts to darken the sound", COBALT, cells[0]);
+        knob(ui, &p.resonance, "RESO", "A ringing peak at the cutoff", COBALT, cells[1]);
         Knob::new(&p.env_amount)
             .arc(true)
             .bipolar()
             .accent(COBALT)
             .label("ENV")
+            .tooltip("How far the envelope opens the filter with each note (left closes it instead)")
             .formatter(|v| format!("{:+.0}%", v * 100.0))
             .show_labelled(ui, cells[2]);
         hint_text(ui, hint, "Mod wheel opens the filter");
@@ -264,7 +268,7 @@ impl Panel {
         let gain = 1.0 / self.scope.iter().fold(0.05f32, |m, x| m.max(x.abs()));
         let trace: Vec<f32> = self.scope.iter().map(|x| x * gain * 0.9).collect();
         Scope::new(&trace).bars(false).tint(CYAN).show(ui, scope);
-        knob(ui, &p.volume, "VOLUME", CYAN, volume);
+        knob(ui, &p.volume, "VOLUME", "Output level", CYAN, volume);
         let bars = layout::columns(meters, 2, 4.0);
         let db = |x: f32| 20.0 * x.max(1e-6).log10();
         Meter::db(db(self.meter.0), -48.0)
@@ -323,10 +327,10 @@ impl Panel {
         self.env_drag = response.dragged;
 
         let cells = layout::columns(knobs, 4, 4.0);
-        knob(ui, &p.attack, "ATTACK", CYAN, cells[0]);
-        knob(ui, &p.decay, "DECAY", CYAN, cells[1]);
-        knob(ui, &p.sustain, "SUSTAIN", CYAN, cells[2]);
-        knob(ui, &p.release, "RELEASE", CYAN, cells[3]);
+        knob(ui, &p.attack, "ATTACK", "How slowly each note swells in", CYAN, cells[0]);
+        knob(ui, &p.decay, "DECAY", "How long it takes to fall to the sustain level", CYAN, cells[1]);
+        knob(ui, &p.sustain, "SUSTAIN", "The level held while a key is down", CYAN, cells[2]);
+        knob(ui, &p.release, "RELEASE", "How long notes take to fade after the key comes up", CYAN, cells[3]);
     }
 
     fn motion(&mut self, ui: &mut Ui<'_>, rect: Rect) {
@@ -339,18 +343,18 @@ impl Panel {
             .accent(TEAL)
             .show(ui, graph);
         let cells = layout::columns(knobs, 3, 4.0);
-        knob(ui, &p.lfo_rate, "RATE", TEAL, cells[0]);
-        knob(ui, &p.lfo_depth, "DEPTH", TEAL, cells[1]);
-        knob(ui, &p.drift, "DRIFT", TEAL, cells[2]);
+        knob(ui, &p.lfo_rate, "RATE", "How fast the LFO sweeps the filter", TEAL, cells[0]);
+        knob(ui, &p.lfo_depth, "DEPTH", "How far the LFO sweeps the filter", TEAL, cells[1]);
+        knob(ui, &p.drift, "DRIFT", "Slow wandering in pitch, like an old analogue synth", TEAL, cells[2]);
     }
 
     fn space(&mut self, ui: &mut Ui<'_>, rect: Rect) {
         let p = self.params.clone();
         let module = Module::new("SPACE").show(ui, rect);
         let cells = layout::columns(module.body, 3, 4.0);
-        knob(ui, &p.reverb, "REVERB", COBALT, cells[0]);
-        knob(ui, &p.reverb_decay, "DECAY", COBALT, cells[1]);
-        knob(ui, &p.chorus, "CHORUS", COBALT, cells[2]);
+        knob(ui, &p.reverb, "REVERB", "How much reverb you hear", COBALT, cells[0]);
+        knob(ui, &p.reverb_decay, "DECAY", "How long the reverb rings on", COBALT, cells[1]);
+        knob(ui, &p.chorus, "CHORUS", "A slow, wide shimmer over the sound", COBALT, cells[2]);
     }
 
     fn drone(&mut self, ui: &mut Ui<'_>, rect: Rect) {
@@ -366,6 +370,7 @@ impl Panel {
             .no_label()
             .size(size)
             .accent(VIOLET)
+            .tooltip("Turns the drone on: a held chord that plays under you")
             .show(ui, at);
 
         let [root, chord, level, latch] =
@@ -377,6 +382,7 @@ impl Panel {
             .arc(true)
             .accent(VIOLET)
             .label("ROOT")
+            .tooltip("The drone's lowest note")
             .formatter(|n| note_name(n.round() as i32))
             .show_labelled(ui, root);
         let (choice, hint) = layout::split_top(chord, 30.0, 8.0);
@@ -387,15 +393,17 @@ impl Panel {
             choice,
             VIOLET,
         );
+        ui.tooltip(choice, "The chord the drone holds over its root");
         hint_text(
             ui,
             Rect::from_min_size(hint.min, Vec2::new(hint.width(), 16.0)),
             "The drone holds its chord on voices of its own, with the pad's sound",
         );
-        knob(ui, &p.drone_level, "LEVEL", VIOLET, level);
+        knob(ui, &p.drone_level, "LEVEL", "The drone's level under what you play", VIOLET, level);
         PillButton::toggle("LATCH", &p.latch)
             .accent(TEAL)
             .size(Vec2::new(92.0, 30.0))
+            .tooltip("Keys keep sounding after you let go, until pressed again")
             .show(ui, latch.min);
         let text = if p.latch.value() {
             format!("{} held: press a key again to let go", self.latched.len())
@@ -422,6 +430,7 @@ impl Panel {
             .label("MOD")
             .accent(COBALT)
             .show(ui, wheel);
+        ui.tooltip(wheel, "The mod wheel: opens the filter (sends CC 1)");
         if self.wheel != before {
             self.send(EventKind::ControlChange {
                 channel: 0,
@@ -507,11 +516,12 @@ impl Panel {
 }
 
 /// A labelled knob with a value arc.
-fn knob(ui: &mut Ui<'_>, param: &FloatParam, label: &str, accent: Color32, cell: Rect) {
+fn knob(ui: &mut Ui<'_>, param: &FloatParam, label: &str, tip: &str, accent: Color32, cell: Rect) {
     Knob::new(param as &dyn Param)
         .arc(true)
         .accent(accent)
         .label(label)
+        .tooltip(tip)
         .show_labelled(ui, cell);
 }
 
